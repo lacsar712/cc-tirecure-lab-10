@@ -3,30 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>轮胎硫化台 · 硫化批</title>
+  <title>轮胎硫化台 · 硫化批账实同源</title>
   <link rel="stylesheet" href="/static/css/tirecure.css" />
+  <link rel="stylesheet" href="/static/css/tc10.css" />
 </head>
 <body>
-<nav class="nav-top"><span class="brand">轮胎硫化台</span><a href="/greens.html">生胎入模</a><a href="/batches.html" class="active">硫化批</a><a href="/curves.html">温压曲线</a><a href="/rheos.html">硫变仪读点</a><a href="/cools.html">出模冷却</a><a href="/unifys.html">均匀性测</a><a href="/balances.html">动平衡复检</a><a href="/certs.html">出厂硫化签</a><button type="button" id="btn-logout">退出登录</button></nav>
+<nav class="nav-top"><span class="brand">轮胎硫化台</span><a href="/greens.html">生胎入模</a><a href="/batches.html" class="active">硫化批</a><a href="/curves.html">温压曲线</a><a href="/rheos.html">硫变仪读点</a><a href="/cools.html">出模冷却</a><a href="/unifys.html">均匀性测</a><a href="/balances.html">动平衡挂签</a><a href="/certs.html">出厂硫化签</a><a href="/verify.html">核验附页</a><button type="button" id="btn-logout">退出登录</button></nav>
   <div class="page-main">
 
     <header>
-      <h1>硫化批</h1>
+      <h1>硫化批 · 账实同源</h1>
       <p class="muted">生胎入模 → 硫化批 → 温压曲线 → 硫变仪读点 → 出模冷却 → 均匀性测 → 动平衡复检 → 出厂硫化签</p>
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>账实同源 · 跨表批号联查</h2>
+        <button type="button" id="btn-source">联查账实</button>
+      </div>
+      <div class="tc-toolbar" style="margin-bottom:8px">
+        <label>批号 batch_no
+          <input id="source-ref" type="text" value="BATC-08" />
+        </label>
+        <a class="chip ok" href="/verify.html?ref=CERT-08">核验附页对账灯 →</a>
+      </div>
+      <div id="source-box" class="muted">输入批号后点「联查账实」，逐表核对主链七表 + 生胎入模是否同批号/同模Lot贯穿，且出厂签已签发。</div>
+    </section>
+
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>batch_no<input name="batch_no" type="text" required /></label>
         <label>mold_lot<input name="mold_lot" type="text" required /></label>
         <label>charge_pcs<input name="charge_pcs" type="number" required /></label>
-        <label>status<input name="status" type="text" required /></label>
+        <label>status<input name="status" type="text" value="已完成" required /></label>
         <label>note<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>

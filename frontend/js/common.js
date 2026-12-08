@@ -1,5 +1,6 @@
 window.TC = {
   tokenKey: "tirecure_token",
+  me: null,
   getToken() { try { return sessionStorage.getItem(this.tokenKey) || ""; } catch (_) { return ""; } },
   setToken(token) {
     try {
@@ -12,6 +13,11 @@ window.TC = {
     const token = this.getToken();
     if (token) h["X-Tirecure-Token"] = token;
     return h;
+  },
+  esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
   },
   wireChrome() {
     const btn = document.getElementById("btn-logout");
@@ -29,6 +35,7 @@ window.TC = {
     let me = null;
     try { me = await this.get("/api/me"); } catch (_) { me = null; }
     if (!me || !me.user) { location.href = "/login"; return; }
+    this.me = me.user;
     const banner = document.getElementById("session-banner");
     if (banner) banner.textContent = me.user.username + " · " + me.user.role + (title ? " · " + title : "");
     if (me.user.role !== "dispatcher") {
@@ -48,14 +55,14 @@ window.TC = {
         return;
       }
       box.innerHTML = `<p class="muted">共 ${data.count} 条</p><ul>` +
-        data.items.slice(0, 12).map(i => `<li><span class="chip warn">${i.kind}</span> ${i.ref} · ${i.text}</li>`).join("") +
+        data.items.slice(0, 12).map(i => `<li><span class="chip warn">${this.esc(i.kind)}</span> ${this.esc(i.ref)} · ${this.esc(i.text)}</li>`).join("") +
         "</ul>";
     }).catch((e) => { box.textContent = e.message || String(e); });
   },
   renderReadiness(el, readiness) {
     if (!el || !readiness) return;
-    el.innerHTML = `<p>${readiness.summary_zh || ""}</p>` + (readiness.checks || []).map(c =>
-      `<div class="chip ${c.ok ? "ok" : "warn"}">${c.title}: ${c.ok ? "可继续" : "阻断"}</div> <span class="muted">${c.detail}</span><br/>`
+    el.innerHTML = `<p>${this.esc(readiness.summary_zh || "")}</p>` + (readiness.checks || []).map(c =>
+      `<div class="chip ${c.ok ? "ok" : "warn"}">${this.esc(c.title)}: ${c.ok ? "可继续" : "阻断"}</div> <span class="muted">${this.esc(c.detail)}</span><br/>`
     ).join("");
   },
   async get(url) {
@@ -70,7 +77,13 @@ window.TC = {
       body: JSON.stringify(body || {})
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+    if (!r.ok) {
+      const err = new Error(data.error || ("HTTP " + r.status));
+      err.status = r.status;
+      err.code = data.code || "";
+      err.payload = data;
+      throw err;
+    }
     return data;
   },
   async api(method, url, body) {
@@ -84,7 +97,7 @@ window.TC = {
     if (!rows || !rows.length) { el.innerHTML = "<p class=\"muted\">暂无数据</p>"; return; }
     const keys = prefer && prefer.length ? [...new Set([...prefer, ...Object.keys(rows[0])])] : Object.keys(rows[0]);
     el.innerHTML = "<table><thead><tr>" + keys.map(k => `<th>${k}</th>`).join("") + "</tr></thead><tbody>" +
-      rows.map(r => "<tr>" + keys.map(k => `<td>${r[k] ?? ""}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+      rows.map(r => "<tr>" + keys.map(k => `<td>${this.esc(r[k] ?? "")}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
   },
   flash(msg, err) {
     const bar = document.getElementById("flash-bar");

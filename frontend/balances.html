@@ -3,34 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>轮胎硫化台 · 动平衡复检</title>
+  <title>轮胎硫化台 · 动平衡挂签</title>
   <link rel="stylesheet" href="/static/css/tirecure.css" />
+  <link rel="stylesheet" href="/static/css/tc10.css" />
 </head>
 <body>
-<nav class="nav-top"><span class="brand">轮胎硫化台</span><a href="/greens.html">生胎入模</a><a href="/batches.html">硫化批</a><a href="/curves.html">温压曲线</a><a href="/rheos.html">硫变仪读点</a><a href="/cools.html">出模冷却</a><a href="/unifys.html">均匀性测</a><a href="/balances.html" class="active">动平衡复检</a><a href="/certs.html">出厂硫化签</a><button type="button" id="btn-logout">退出登录</button></nav>
+<nav class="nav-top"><span class="brand">轮胎硫化台</span><a href="/greens.html">生胎入模</a><a href="/batches.html">硫化批</a><a href="/curves.html">温压曲线</a><a href="/rheos.html">硫变仪读点</a><a href="/cools.html">出模冷却</a><a href="/unifys.html">均匀性测</a><a href="/balances.html" class="active">动平衡挂签</a><a href="/certs.html">出厂硫化签</a><a href="/verify.html">核验附页</a><button type="button" id="btn-logout">退出登录</button></nav>
   <div class="page-main">
 
     <header>
-      <h1>动平衡复检</h1>
+      <h1>动平衡挂签 · 签后绑签不熄</h1>
       <p class="muted">生胎入模 → 硫化批 → 温压曲线 → 硫变仪读点 → 出模冷却 → 均匀性测 → 动平衡复检 → 出厂硫化签</p>
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head">
+        <h2>在仓数据 · 挂签与签后锁同显</h2>
+        <button type="button" id="btn-refresh">刷新</button>
+      </div>
+      <p class="muted" style="margin:4px 0 8px">已签发 CERT-08 的动平衡挂签持续 BOUND；签后解绑写口由绑签策略拒绝（409 CERT_SIGNED_LOCKED），禁止签后解绑进正式读轨。</p>
       <div id="data-table"></div>
     </section>
+
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>绑签附页操作</h2>
+      <div class="tc-toolbar">
+        <label>签号 cert_no
+          <input id="bind-cert-ref" type="text" value="CERT-08" />
+        </label>
+        <button type="button" id="btn-bind-selected">为选中行绑签</button>
+        <span class="muted">或在下表每行点「绑签 / 解绑」；解绑已签发签将被同事务拒写。</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>本工序写入（新建动平衡记录）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>bal_no<input name="bal_no" type="text" required /></label>
         <label>batch_no<input name="batch_no" type="text" required /></label>
         <label>gram_mm<input name="gram_mm" type="number" required /></label>
-        <label>status<input name="status" type="text" required /></label>
+        <label>status<input name="status" type="text" value="已完成" required /></label>
         <label>note<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>
     </section>
+
     <section class="card">
       <h2>工序汇总</h2>
       <pre id="summary-box" class="mono"></pre>
@@ -40,6 +59,7 @@
       <div class="row">
         <label>引用键<input id="cross-ref" placeholder="批号/引用" /></label>
         <button type="button" id="btn-cross">联读</button>
+        <a class="chip ok" href="/verify.html?ref=CERT-08" style="align-self:center">核验附页对账灯 →</a>
       </div>
       <pre id="cross-out" class="mono"></pre>
       <div id="readiness-box" class="muted" style="margin-top:10px"></div>

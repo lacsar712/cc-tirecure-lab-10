@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>轮胎硫化台 · 核验附页</title>
+  <link rel="stylesheet" href="/static/css/tirecure.css" />
+  <link rel="stylesheet" href="/static/css/tc10.css" />
+</head>
+<body>
+<nav class="nav-top"><span class="brand">轮胎硫化台</span><a href="/greens.html">生胎入模</a><a href="/batches.html">硫化批</a><a href="/curves.html">温压曲线</a><a href="/rheos.html">硫变仪读点</a><a href="/cools.html">出模冷却</a><a href="/unifys.html">均匀性测</a><a href="/balances.html">动平衡复检</a><a href="/certs.html">出厂硫化签</a><a href="/verify.html" class="active">核验附页</a><button type="button" id="btn-logout">退出登录</button></nav>
+  <div class="page-main">
+    <header>
+      <h1>外发核验附页 · 对账灯</h1>
+      <p class="muted">外发核验只读已签集合（formal_signed_set）：已签发锁快照 + 正式表一致性 + 动平衡/均匀席绑签附页。影子回改票只入只读归档，不参与绿灯。</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card">
+      <div class="tc-toolbar">
+        <label>核验对象（签号 / 批号 / 签ID）
+          <input id="verify-ref" type="text" value="CERT-08" />
+        </label>
+        <button type="button" id="btn-verify">对账核验</button>
+        <button type="button" id="btn-reconcile">跨表联查对账</button>
+        <a class="chip ok" href="/certs.html">回出厂硫化签 →</a>
+      </div>
+      <div id="lamp-box"><p class="muted">输入 CERT-08 后点「对账核验」。</p></div>
+    </section>
+
+    <section class="card">
+      <h2>正式签与签章锁</h2>
+      <div id="cert-box" class="muted">—</div>
+    </section>
+
+    <section class="card">
+      <h2>绑签附页（动平衡挂签 / 均匀席读签）</h2>
+      <div id="appendix-box" class="muted">—</div>
+    </section>
+
+    <section class="card">
+      <h2>已签锁 × 回改票 × 影子边 · 跨表双写联查账实</h2>
+      <div id="reconcile-box" class="muted">点「跨表联查对账」查看 cert_sign_lock / cert_rollback_ticket / cert_shadow_edge / cert_binding 联查结果。</div>
+    </section>
+
+    <section class="card">
+      <h2>影子回改归档（只读）</h2>
+      <div id="shadow-box" class="muted">—</div>
+    </section>
+  </div>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/verify.js"></script>
+</body>
+</html>

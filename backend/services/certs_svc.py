@@ -10,7 +10,12 @@ from db import audit, connect, now_iso
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM cure_cert ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+    items = [dict(r) for r in rows]
+    # TC10：签后锁状态与最新回拨拒因随列表同显（签页/核验窗共用读轨）
+    from services import tc10_lock
+    for item in items:
+        item.update(tc10_lock.cert_list_view(item))
+    return items
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
@@ -56,11 +61,20 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
 def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not status:
         raise ValueError("状态不能为空")
-    from services.policy import transition_note, validate_status
+    from services.policy import transition_note, validate_status, SIGNED_STATUS, CertSignedLocked
     validate_status("cure_cert", status)
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    # TC10 签后锁硬门：已签发签的任何降级（含回拨草稿）都收敛到唯一回拨闸，
+    # 由闸在同一事务拒写并双写影子票；CertSignedLocked 向上抛为 HTTP 409。
+    if str(old.get("status")) == SIGNED_STATUS and str(status) != SIGNED_STATUS:
+        from services import tc10_lock
+        tc10_lock.request_rollback(
+            item_id, actor,
+            reason=f"通用状态写口将已签发签回改为「{status}」",
+            session_id=f"status-port-{actor}", target_status=status,
+        )
     with connect() as conn:
         conn.execute(
             "UPDATE cure_cert SET status=?, updated_at=? WHERE id=?",
@@ -72,6 +86,30 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not item:
         raise ValueError("记录不存在")
     return item
+
+
+def sign_cert(item_id: int, actor: str, reason: str = "出厂签发并外发") -> dict[str, Any]:
+    """TC10 签发写口：落已签发态 + 签后锁 + 绑签附页。"""
+    from services import tc10_lock
+    return tc10_lock.sign_cert(item_id, actor, reason)
+
+
+def rollback_cert(item_id: int, actor: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """TC10 回拨写口（专用路由）：签后必拒，影子双写在闸内完成。"""
+    payload = payload or {}
+    from services import tc10_lock
+    return tc10_lock.request_rollback(
+        item_id, actor,
+        reason=str(payload.get("reason") or ""),
+        session_id=str(payload.get("session_id") or ""),
+        request_id=str(payload.get("request_id") or ""),
+        target_status=str(payload.get("target_status") or "草稿"),
+    )
+
+
+def cert_detail(item_id: int) -> dict[str, Any]:
+    from services import tc10_lock
+    return tc10_lock.cert_detail(item_id)
 
 
 def search_keyword(kw: str) -> list[dict[str, Any]]:

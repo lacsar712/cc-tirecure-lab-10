@@ -10,7 +10,12 @@ from db import audit, connect, now_iso
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM balance_recheck ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+    items = [dict(r) for r in rows]
+    # TC10：动平衡挂签附页与签后锁同显（绑签态/签锁态/是否已签发）
+    from services import tc10_lock
+    for item in items:
+        item.update(tc10_lock.balance_list_view(item))
+    return items
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
@@ -72,6 +77,18 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not item:
         raise ValueError("记录不存在")
     return item
+
+
+def bind_cert(item_id: int, cert_no: str, actor: str) -> dict[str, Any]:
+    """TC10 动平衡挂签：把该复检记录绑到指定出厂硫化签的附页边。"""
+    from services import tc10_lock
+    return tc10_lock.bind_balance(item_id, cert_no, actor)
+
+
+def unbind_cert(item_id: int, cert_no: str, actor: str, reason: str = "") -> dict[str, Any]:
+    """TC10 签后解绑写口：已签发锁签同闸拒（409），边保持 BOUND。"""
+    from services import tc10_lock
+    return tc10_lock.unbind_balance(item_id, cert_no, actor, reason)
 
 
 def search_keyword(kw: str) -> list[dict[str, Any]]:

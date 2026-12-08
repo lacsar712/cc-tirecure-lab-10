@@ -1,0 +1,27 @@
+/* TC10 · 签后锁 / 核验附页 / 绑签附页 专用样式（在 tirecure.css 之后加载） */
+.tc-lamp { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 16px; border-radius:12px; border:1px solid var(--line); margin:10px 0; }
+.tc-lamp .lamp-dot { width:18px; height:18px; border-radius:50%; flex:0 0 auto; }
+.tc-lamp.green { border-color:var(--accent); background:#c45c3e14; }
+.tc-lamp.green .lamp-dot { background:var(--accent); box-shadow:0 0 10px var(--accent); }
+.tc-lamp.red { border-color:#e05a4a; background:#5a2a2a55; }
+.tc-lamp.red .lamp-dot { background:#e05a4a; box-shadow:0 0 10px #e05a4a; }
+.tc-lamp .lamp-label { font-size:17px; font-weight:700; }
+.tc-lamp .lamp-reasons { width:100%; margin:6px 0 0; padding-left:20px; color:#f0b8ae; font-size:13px; }
+.tc-lamp .lamp-reasons li { margin:2px 0; }
+.chip.lock { border-color:var(--accent); color:var(--accent); font-weight:700; }
+.chip.danger { border-color:#e05a4a; color:#ff8a7a; }
+.chip.muted-chip { color:var(--muted); }
+button.danger { background:#8a3328; color:#ffe9e4; }
+button.mini { padding:4px 10px; font-size:12px; margin:1px 2px; }
+.row-actions { white-space:nowrap; }
+.reject-cell { max-width:280px; color:#f0b8ae; font-size:12px; }
+.detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px 18px; font-size:13px; margin:8px 0; }
+.detail-grid .k { color:var(--muted); font-size:12px; }
+.reject-box { border:1px solid #e05a4a; background:#5a2a2a55; border-radius:10px; padding:10px 12px; margin:10px 0; }
+.reject-box h3 { margin:0 0 6px; font-size:14px; color:#ff9a8a; }
+.archive-box { border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:#00000022; }
+.archive-box h3 { margin:0 0 6px; font-size:14px; color:var(--muted); }
+.tc-ledger td, .tc-ledger th { font-size:12px; }
+.tc-toolbar { display:flex; gap:10px; align-items:end; flex-wrap:wrap; }
+.tc-toolbar label { min-width:220px; }
+.tc-stat { display:inline-block; margin:2px 6px 2px 0; }

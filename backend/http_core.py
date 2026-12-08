@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from importlib import import_module
 from pathlib import Path
 import os
@@ -11,7 +12,7 @@ from auth import ensure_users, login, user_of
 from db import ensure_db
 from seed import seed_data
 from session_util import COOKIE, TOKEN_HDR, current_user, require_login, require_write
-from services.policy import policy_bundle
+from services.policy import policy_bundle, CertSignedLocked
 from services import GATE_MOD
 
 FRONTEND = Path(os.environ.get("LAB_FRONTEND") or str(Path(__file__).resolve().parents[1] / "frontend"))
@@ -129,6 +130,123 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ================= TC10：签后锁 / 核验附页 / 影子回改双轨 =================
+    from services import tc10_lock
+
+    def _login_or_401():
+        try:
+            return require_login(req), None
+        except PermissionError:
+            return None, json_bytes({"error": "未登录"}, 401) + (None, None, None)
+
+    def _write_or_403():
+        try:
+            return require_write(req), None
+        except PermissionError as e:
+            # 未认证 -> 401（前端跳登录）；已登录但只读角色 -> 403
+            if not current_user(req):
+                return None, json_bytes({"error": "未登录"}, 401) + (None, None, None)
+            return None, json_bytes({"error": str(e)}, 403) + (None, None, None)
+
+    if method == "GET" and path == "/api/verify/appendix":
+        _u, denied = _login_or_401()
+        if denied:
+            return denied
+        return json_bytes(tc10_lock.appendix(
+            req.query.get("ref") or req.query.get("cert_no") or ""
+        )) + (None, None, None)
+
+    if method == "GET" and path == "/api/tc10/reconcile":
+        _u, denied = _login_or_401()
+        if denied:
+            return denied
+        ref = req.query.get("cert_no") or req.query.get("ref") or ""
+        return json_bytes(tc10_lock.reconcile(ref)) + (None, None, None)
+
+    if method == "GET" and path == "/api/tc10/source":
+        _u, denied = _login_or_401()
+        if denied:
+            return denied
+        return json_bytes(tc10_lock.source_reconcile(
+            req.query.get("batch_no") or req.query.get("ref") or ""
+        )) + (None, None, None)
+
+    m = re.fullmatch(r"/api/certs/(\d+)/detail", path)
+    if method == "GET" and m:
+        _u, denied = _login_or_401()
+        if denied:
+            return denied
+        try:
+            return json_bytes(tc10_lock.cert_detail(int(m.group(1)))) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 404) + (None, None, None)
+
+    m = re.fullmatch(r"/api/certs/(\d+)/sign", path)
+    if method == "POST" and m:
+        u, denied = _write_or_403()
+        if denied:
+            return denied
+        try:
+            detail = tc10_lock.sign_cert(
+                int(m.group(1)), u["username"], str((body or {}).get("reason") or "出厂签发并外发")
+            )
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "item": detail["cert"], "cert": detail["cert"],
+                           "detail": detail}) + (None, None, None)
+
+    m = re.fullmatch(r"/api/certs/(\d+)/rollback", path)
+    if method == "POST" and m:
+        u, denied = _write_or_403()
+        if denied:
+            return denied
+        try:
+            result = tc10_lock.request_rollback(
+                int(m.group(1)), u["username"],
+                reason=str((body or {}).get("reason") or ""),
+                session_id=str((body or {}).get("session_id") or ""),
+                request_id=str((body or {}).get("request_id") or ""),
+                target_status=str((body or {}).get("target_status") or "草稿"),
+            )
+        except CertSignedLocked as e:
+            return json_bytes(e.payload, e.http_status) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "item": result.get("cert"),
+                           "refused": False}) + (None, None, None)
+
+    m = re.fullmatch(r"/api/balances/(\d+)/bind-cert", path)
+    if method == "POST" and m:
+        u, denied = _write_or_403()
+        if denied:
+            return denied
+        try:
+            binding = tc10_lock.bind_balance(
+                int(m.group(1)), str((body or {}).get("cert_no") or ""), u["username"]
+            )
+        except CertSignedLocked as e:
+            return json_bytes(e.payload, e.http_status) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "binding": binding}) + (None, None, None)
+
+    m = re.fullmatch(r"/api/balances/(\d+)/unbind", path)
+    if method == "POST" and m:
+        u, denied = _write_or_403()
+        if denied:
+            return denied
+        try:
+            binding = tc10_lock.unbind_balance(
+                int(m.group(1)), str((body or {}).get("cert_no") or ""),
+                u["username"], str((body or {}).get("reason") or "")
+            )
+        except CertSignedLocked as e:
+            return json_bytes(e.payload, e.http_status) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "binding": binding}) + (None, None, None)
+    # ============================== TC10 路由结束 ==============================
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"
@@ -171,6 +289,8 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             svc = import_module(f"services.{modname}")
             try:
                 item = svc.update_status(item_id, str((body or {}).get("status") or ""), u["username"])
+            except CertSignedLocked as e:
+                return json_bytes(e.payload, e.http_status) + (None, None, None)
             except ValueError as e:
                 return json_bytes({"error": str(e)}, 400) + (None, None, None)
             return json_bytes({"item": item}) + (None, None, None)
